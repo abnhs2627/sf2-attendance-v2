@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>SF2 Student Attendance Tool</title>
+
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #f4f6f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #212529;
+      padding-bottom: 50px;
+    }
+
+    /* Sticky Top Header */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #ffffff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+      border-bottom: 2px solid #dee2e6;
+      padding: 12px;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+
+    /* Banners */
+    .banner {
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .banner.show { display: flex; }
+    .banner-offline { background: #fff3cd; color: #664d03; border: 1px solid #ffecb5; }
+    .banner-sync { background: #cff4fc; color: #055160; border: 1px solid #b6effb; }
+
+    /* Title Bar */
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .title-left { display: flex; align-items: center; gap: 8px; }
+    .app-title { font-size: 1.15rem; font-weight: 700; color: #0d6efd; }
+    .badge-net {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 12px;
+      color: #fff;
+    }
+    .bg-online { background: #198754; }
+    .bg-offline { background: #ffc107; color: #000; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      transition: opacity 0.15s;
+      touch-action: manipulation;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #0d6efd; color: #fff; }
+    .btn-success { background: #198754; color: #fff; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .btn-outline { background: #e9ecef; color: #212529; font-size: 0.75rem; padding: 5px 9px; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+    .w-100 { width: 100%; }
+
+    /* Form Controls */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    @media (min-width: 640px) {
+      .controls-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 3px;
+      color: #495057;
+    }
+    .field select, .field input {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      background: #fff;
+    }
+    .field-btn { display: flex; align-items: flex-end; }
+
+    /* Summary Counter Bar */
+    .summary-box {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 8px;
+      margin-top: 8px;
+    }
+    .summary-label { font-size: 0.78rem; font-weight: 700; margin-bottom: 6px; }
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .stat-pill {
+      text-align: center;
+      padding: 7px 4px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .pill-present { background: #198754; }
+    .pill-absent { background: #dc3545; cursor: pointer; }
+    .pill-attention { background: #6f42c1; cursor: pointer; }
+
+    /* Table Header & Rows */
+    .table-head {
+      display: grid;
+      grid-template-columns: 42px 1fr 110px;
+      background: #212529;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 8px 6px;
+      border-radius: 6px 6px 0 0;
+      margin-top: 8px;
+    }
+    .table-head div:first-child, .table-head div:last-child { text-align: center; }
+
+    .roster-card {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 0 0 8px 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .student-row {
+      display: grid;
+      grid-template-columns: 42px 1fr 110px;
+      align-items: center;
+      padding: 8px 6px;
+      border-bottom: 1px solid #e9ecef;
+    }
+    .student-row:hover { background: #f8f9fa; }
+    .row-num { text-align: center; font-weight: 700; color: #6c757d; font-size: 0.82rem; }
+    .row-name { font-weight: 600; font-size: 0.88rem; padding-right: 6px; line-height: 1.25; }
+    .abs-tag {
+      display: inline-block;
+      background: #dc3545;
+      color: #fff;
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 10px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .status-toggle {
+      width: 100%;
+      padding: 9px 4px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: #fff;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .st-p { background: #198754; }
+    .st-x { background: #dc3545; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 420px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal-head {
+      padding: 12px 16px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.3rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-body { padding: 14px 16px; font-size: 0.88rem; }
+    .modal-foot {
+      padding: 10px 16px;
+      background: #f8f9fa;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      border-top: 1px solid #dee2e6;
+    }
+
+    .summary-list { list-style: none; border: 1px solid #dee2e6; border-radius: 6px; margin: 8px 0 12px; }
+    .summary-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid #dee2e6;
+      font-weight: 600;
+    }
+    .summary-list li:last-child { border-bottom: none; }
+    .pill-count { padding: 2px 9px; border-radius: 12px; color: #fff; font-size: 0.78rem; }
+
+    .attention-panel {
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      background: #f8f9fa;
+      padding: 8px;
+    }
+    .attention-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #dc3545;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #dee2e6;
+      margin-bottom: 6px;
+    }
+    .scroll-list {
+      max-height: 180px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .scroll-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 2px;
+      border-bottom: 1px solid #e9ecef;
+      font-size: 0.82rem;
+    }
+    .scroll-item:last-child { border-bottom: none; }
+
+    /* Loading Overlay & Toast */
+    #loadingOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255,255,255,0.92);
+      z-index: 900;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+    #loadingOverlay.show { display: flex; }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid #dee2e6;
+      border-top-color: #0d6efd;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      left: 16px;
+      max-width: 400px;
+      margin: 0 auto;
+      background: #198754;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      z-index: 800;
+      display: none;
+      text-align: center;
+    }
+    #toast.show { display: block; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay">
+    <div class="spinner"></div>
+    <div style="font-weight:700; font-size:0.95rem;" id="loadingTitle">Loading Database...</div>
+    <div style="font-size:0.8rem; color:#6c757d; margin-top:4px;" id="loadingSubtitle">Please wait</div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Sticky Header -->
+  <div class="sticky-header">
+    <div class="container">
+      <div id="offlineBanner" class="banner banner-offline">
+        <span>📡 <strong>Offline Mode</strong> — Ready for any date</span>
+      </div>
+      <div id="syncBanner" class="banner banner-sync">
+        <span>🔄 <strong><span id="pendingSyncCount">0</span> update(s)</strong> pending sync</span>
+        <button class="btn btn-primary btn-sm" onclick="syncOfflineQueue()">Sync Now</button>
+      </div>
+
+      <div class="title-row">
+        <div class="title-left">
+          <span class="app-title">SF2 Attendance Tool</span>
+          <span id="netBadge" class="badge-net bg-online">Online</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="cacheAllBtn" class="btn btn-outline" onclick="cacheAllSectionsOffline()" title="Download all sections for offline use">
+            📥 Cache All Offline
+          </button>
+          <button id="topSubmitBtn" class="btn btn-success btn-sm hidden" onclick="openSummaryModal()">
+            Submit Attendance
+          </button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label>Section:</label>
+          <select id="sectionSelect" onchange="onSectionChange()">
+            <option value="">-- Choose Section --</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Month Tab:</label>
+          <select id="monthSelect" onchange="onMonthChange()" disabled>
+            <option value="">-- Choose Month --</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Date Calendar:</label>
+          <input type="date" id="datePicker" onchange="onCriteriaChange()" disabled>
+        </div>
+        <div class="field field-btn">
+          <button id="loadBtn" class="btn btn-primary w-100" onclick="loadRoster()" disabled>
+            Load Roster
+          </button>
+        </div>
+      </div>
+
+      <!-- Frozen Counters & Table Header -->
+      <div id="frozenHeaderRow" class="hidden">
+        <div class="summary-box">
+          <div class="summary-label">Student List (<span id="totalStudents">0</span>)</div>
+          <div class="counter-grid">
+            <div class="stat-pill pill-present">Present: <span id="liveP">0</span></div>
+            <div class="stat-pill pill-absent" onclick="openAbsentModal()">Absent: <span id="liveX">0</span></div>
+            <div class="stat-pill pill-attention" onclick="openAttentionModal()">⚠️ Attention (5+): <span id="liveAttention">0</span></div>
+          </div>
+        </div>
+        <div class="table-head">
+          <div>#</div>
+          <div>Student Name</div>
+          <div>Status</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roster List -->
+  <div id="attendanceContainer" class="roster-card hidden">
+    <div id="studentListRows"></div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="summaryModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head" style="background:#0d6efd;">
+        <span>Attendance Confirmation</span>
+        <button class="modal-close" onclick="closeModal('summaryModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:6px;">Summary for <strong><span id="summaryDate"></span></strong>:</p>
+        <ul class="summary-list">
+          <li><span>Present</span><span class="pill-count" style="background:#198754;" id="countP">0</span></li>
+          <li><span>Absent</span><span class="pill-count" style="background:#dc3545;" id="countX">0</span></li>
+        </ul>
+        <div class="attention-panel">
+          <div class="attention-panel-head">
+            <span>⚠️ Needs Attention (5+ Absences)</span>
+            <span class="pill-count" style="background:#6f42c1;" id="modalAttentionCount">0</span>
+          </div>
+          <div id="modalAttentionList" class="scroll-list"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('summaryModal')">Cancel</button>
+        <button id="confirmSaveBtn" class="btn btn-success btn-sm" onclick="confirmAndSave()">Final Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Absent Quick Modal -->
+  <div id="absentQuickModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head" style="background:#dc3545;">
+        <span>Absent Students (<span id="quickAbsentCount">0</span>)</span>
+        <button class="modal-close" onclick="closeModal('absentQuickModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:#6c757d; margin-bottom:8px; font-size:0.8rem;">Students currently marked <strong>Absent</strong>:</p>
+        <div id="quickAbsentList" class="scroll-list" style="max-height:260px;"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('absentQuickModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Attention Quick Modal -->
+  <div id="attentionQuickModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head" style="background:#6f42c1;">
+        <span>⚠️ Needs Attention (5+ Absences)</span>
+        <button class="modal-close" onclick="closeModal('attentionQuickModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:#6c757d; margin-bottom:8px; font-size:0.8rem;">Students with <strong>5 or more absences</strong> this month:</p>
+        <div id="quickAttentionList" class="scroll-list" style="max-height:260px;"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('attentionQuickModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success / Info Modal -->
+  <div id="successModal" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center; padding:20px;">
+      <div id="successIcon" style="font-size:2.5rem; color:#198754; margin-bottom:8px;">✓</div>
+      <h4 id="successTitle" style="color:#198754; margin-bottom:8px;">Update Successful!</h4>
+      <p id="successMessageText" style="color:#6c757d; font-size:0.85rem; margin-bottom:16px;"></p>
+      <button class="btn btn-primary btn-sm" style="padding:7px 24px;" onclick="closeModal('successModal')">OK</button>
+    </div>
+  </div>
+
+  <!-- Error Modal -->
+  <div id="errorModal" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center; padding:20px;">
+      <div style="font-size:2.5rem; color:#dc3545; margin-bottom:8px;">⚠️</div>
+      <h4 style="color:#dc3545; margin-bottom:8px;">Action Required</h4>
+      <p id="errorMessageText" style="color:#6c757d; font-size:0.85rem; margin-bottom:16px;"></p>
+      <button class="btn btn-secondary btn-sm" style="padding:7px 24px;" onclick="closeModal('errorModal')">OK</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbw_MYIwqYnx9VCHF7WaB4lQ_u27ucj-UHRRR6Dz-v4dOSHXpSR0lZcg7H5bbRuw540k/exec';
+
+    let studentData = [];
+    const DEFAULT_MONTHS = ['June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May'];
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(err => console.warn('SW error:', err));
+      });
+    }
+
+    window.onload = function() {
+      updateNetworkUI();
+      updateSyncBanner();
+      loadSections();
+    };
+
+    window.addEventListener('online', () => {
+      updateNetworkUI();
+      syncOfflineQueue();
+    });
+
+    window.addEventListener('offline', updateNetworkUI);
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    function setLoading(show, title = 'Loading Database...', subtitle = 'Please wait') {
+      const el = document.getElementById('loadingOverlay');
+      document.getElementById('loadingTitle').innerText = title;
+      document.getElementById('loadingSubtitle').innerText = subtitle;
+      el.classList.toggle('show', show);
+    }
+
+    function updateNetworkUI() {
+      const online = navigator.onLine;
+      const badge = document.getElementById('netBadge');
+      const offBanner = document.getElementById('offlineBanner');
+      const cacheBtn = document.getElementById('cacheAllBtn');
+
+      badge.className = 'badge-net ' + (online ? 'bg-online' : 'bg-offline');
+      badge.innerText = online ? 'Online' : 'Offline';
+      offBanner.classList.toggle('show', !online);
+      cacheBtn.disabled = !online;
+    }
+
+    async function loadSections() {
+      const cacheKey = 'sf2_cache_sections';
+      if (navigator.onLine) {
+        try {
+          const res = await fetch(`${API_URL}?action=getSections`);
+          const json = await res.json();
+          if (!json.success) throw new Error(json.error);
+          localStorage.setItem(cacheKey, JSON.stringify(json.data));
+          populateSections(json.data);
+          return;
+        } catch (err) {
+          console.warn('Online section fetch failed:', err);
+        }
+      }
+
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        populateSections(JSON.parse(cached));
+      } else {
+        showError('No cached sections found. Connect to the internet once and tap "Cache All Offline".');
+      }
+    }
+
+    function populateSections(sections) {
+      const select = document.getElementById('sectionSelect');
+      select.innerHTML = '<option value="">-- Choose Section --</option>';
+      sections.forEach(sec => {
+        select.innerHTML += `<option value="${sec.id}">${sec.name}</option>`;
+      });
+    }
+
+    // One-Tap Bulk Cache for All Sections in Drive Folder
+    async function cacheAllSectionsOffline() {
+      if (!navigator.onLine) {
+        showError('You must be online to download sections for offline use.');
+        return;
+      }
+
+      setLoading(true, 'Downloading All Sections...', 'Fetching sections, months, and student rosters');
+      try {
+        const secRes = await fetch(`${API_URL}?action=getSections`);
+        const secJson = await secRes.json();
+        if (!secJson.success) throw new Error(secJson.error);
+
+        const sections = secJson.data;
+        localStorage.setItem('sf2_cache_sections', JSON.stringify(sections));
+        populateSections(sections);
+
+        let cachedCount = 0;
+        for (const sec of sections) {
+          setLoading(true, `Caching ${sec.name}...`, `Section ${cachedCount + 1} of ${sections.length}`);
+          const mRes = await fetch(`${API_URL}?action=getMonths&fileId=${encodeURIComponent(sec.id)}`);
+          const mJson = await mRes.json();
+          const months = mJson.success ? mJson.data : DEFAULT_MONTHS;
+          localStorage.setItem(`sf2_cache_months_${sec.id}`, JSON.stringify(months));
+
+          // Try loading a sample weekday in the first available month to cache the student roster
+          const sampleMonth = months[0] || 'August';
+          const monthMap = {
+            'january': '01', 'february': '02', 'march': '03', 'april': '04', 'may': '05', 'june': '06',
+            'july': '07', 'august': '08', 'september': '09', 'october': '10', 'november': '11', 'december': '12'
+          };
+          const mm = monthMap[sampleMonth.toLowerCase().trim()] || '08';
+
+          // Try days 1 to 7 until we hit a valid school day in row 6
+          for (let d = 1; d <= 7; d++) {
+            const dd = String(d).padStart(2, '0');
+            const testDate = `2026-${mm}-${dd}`;
+            const rRes = await fetch(`${API_URL}?action=getRoster&fileId=${encodeURIComponent(sec.id)}&monthName=${encodeURIComponent(sampleMonth)}&dateStr=${testDate}`);
+            const rJson = await rRes.json();
+            if (rJson.success && rJson.data && rJson.data.students) {
+              localStorage.setItem(`sf2_master_roster_${sec.id}`, JSON.stringify(
+                rJson.data.students.map(s => ({
+                  rowIndex: s.rowIndex,
+                  name: s.name,
+                  otherAbsences: (s.otherAbsences || 0) + (s.status === 'X' ? 1 : 0)
+                }))
+              ));
+              cachedCount++;
+              break;
+            }
+          }
+        }
+
+        setLoading(false);
+        document.getElementById('successIcon').innerText = '📥';
+        document.getElementById('successTitle').innerText = 'Offline Cache Complete!';
+        document.getElementById('successMessageText').innerText = `Cached ${cachedCount} of ${sections.length} section(s). You can now use the app completely offline for any date.`;
+        openModal('successModal');
+      } catch (err) {
+        setLoading(false);
+        showError('Failed to cache all sections: ' + err.message);
+      }
+    }
+
+    async function onSectionChange() {
+      const fileId = document.getElementById('sectionSelect').value;
+      const monthSelect = document.getElementById('monthSelect');
+      const datePicker = document.getElementById('datePicker');
+      const loadBtn = document.getElementById('loadBtn');
+
+      monthSelect.disabled = true;
+      datePicker.disabled = true;
+      datePicker.value = '';
+      loadBtn.disabled = true;
+      hideRoster();
+
+      if (!fileId) return;
+
+      const cacheKey = `sf2_cache_months_${fileId}`;
+      let months = null;
+
+      if (navigator.onLine) {
+        try {
+          const res = await fetch(`${API_URL}?action=getMonths&fileId=${encodeURIComponent(fileId)}`);
+          const json = await res.json();
+          if (!json.success) throw new Error(json.error);
+          months = json.data;
+          localStorage.setItem(cacheKey, JSON.stringify(months));
+        } catch (err) {
+          console.warn('Month fetch failed:', err);
+        }
+      }
+
+      if (!months) {
+        const cached = localStorage.getItem(cacheKey);
+        months = cached ? JSON.parse(cached) : DEFAULT_MONTHS;
+      }
+
+      monthSelect.innerHTML = '<option value="">-- Choose Month --</option>';
+      months.forEach(m => {
+        monthSelect.innerHTML += `<option value="${m}">${m}</option>`;
+      });
+      monthSelect.disabled = false;
+    }
+
+    function onMonthChange() {
+      const monthName = document.getElementById('monthSelect').value;
+      const datePicker = document.getElementById('datePicker');
+      const loadBtn = document.getElementById('loadBtn');
+
+      hideRoster();
+
+      if (!monthName) {
+        datePicker.disabled = true;
+        datePicker.value = '';
+        loadBtn.disabled = true;
+        return;
+      }
+
+      const monthMap = {
+        'january': 0, 'february': 1, 'march': 2, 'april': 3, 'may': 4, 'june': 5,
+        'july': 6, 'august': 7, 'september': 8, 'october': 9, 'november': 10, 'december': 11
+      };
+
+      const monthIndex = monthMap[monthName.toLowerCase().trim()];
+      const year = 2026;
+
+      if (monthIndex !== undefined) {
+        const firstDay = new Date(year, monthIndex, 1);
+        const lastDay = new Date(year, monthIndex + 1, 0);
+        const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+        datePicker.min = fmt(firstDay);
+        datePicker.max = fmt(lastDay);
+        datePicker.value = fmt(firstDay);
+        datePicker.disabled = false;
+        loadBtn.disabled = false;
+      } else {
+        datePicker.disabled = false;
+      }
+    }
+
+    function onCriteriaChange() {
+      const monthVal = document.getElementById('monthSelect').value;
+      const datePicker = document.getElementById('datePicker');
+      document.getElementById('loadBtn').disabled = !(monthVal && datePicker.value);
+      hideRoster();
+    }
+
+    async function loadRoster() {
+      const fileId = document.getElementById('sectionSelect').value;
+      const monthName = document.getElementById('monthSelect').value;
+      const selectedDateStr = document.getElementById('datePicker').value;
+
+      setLoading(true, 'Loading Database...', 'Fetching student roster & monthly absences');
+
+      const dateCacheKey = `sf2_roster_${fileId}_${monthName}_${selectedDateStr}`;
+      const masterSectionKey = `sf2_master_roster_${fileId}`;
+      let studentsResult = null;
+      let loadMode = 'online';
+
+      if (navigator.onLine) {
+        try {
+          const url = `${API_URL}?action=getRoster&fileId=${encodeURIComponent(fileId)}&monthName=${encodeURIComponent(monthName)}&dateStr=${encodeURIComponent(selectedDateStr)}`;
+          const res = await fetch(url);
+          const json = await res.json();
+          if (!json.success) throw new Error(json.error);
+
+          studentsResult = json.data.students;
+          localStorage.setItem(dateCacheKey, JSON.stringify(studentsResult));
+          localStorage.setItem(masterSectionKey, JSON.stringify(studentsResult.map(s => ({
+            rowIndex: s.rowIndex,
+            name: s.name,
+            otherAbsences: (s.otherAbsences || 0) + (s.status === 'X' ? 1 : 0)
+          }))));
+        } catch (err) {
+          if (err.message && err.message.includes('not marked as a class day')) {
+            setLoading(false);
+            showError(err.message);
+            return;
+          }
+        }
+      }
+
+      if (!studentsResult) {
+        const cachedDate = localStorage.getItem(dateCacheKey);
+        if (cachedDate) {
+          studentsResult = JSON.parse(cachedDate);
+          loadMode = 'cached-date';
+        }
+      }
+
+      if (!studentsResult) {
+        const masterRoster = localStorage.getItem(masterSectionKey);
+        if (masterRoster) {
+          studentsResult = JSON.parse(masterRoster).map(s => ({
+            rowIndex: s.rowIndex,
+            name: s.name,
+            status: 'P',
+            otherAbsences: s.otherAbsences || 0
+          }));
+          loadMode = 'offline-new-date';
+        }
+      }
+
+      setLoading(false);
+
+      if (!studentsResult) {
+        showError('No student list cached for this section yet. Connect online once and tap "Cache All Offline".');
+        return;
+      }
+
+      studentData = studentsResult;
+      renderStudentTable();
+      updateLiveCounters();
+
+      document.getElementById('frozenHeaderRow').classList.remove('hidden');
+      document.getElementById('attendanceContainer').classList.remove('hidden');
+      document.getElementById('topSubmitBtn').classList.remove('hidden');
+
+      const formattedDate = new Date(selectedDateStr).toLocaleDateString('en-US', {
+        weekday: 'short', month: 'short', day: '2-digit', year: 'numeric'
+      });
+
+      if (loadMode === 'offline-new-date') {
+        showToast(`New offline sheet ready for ${formattedDate}!`);
+      } else if (loadMode === 'cached-date') {
+        showToast(`Loaded saved offline data for ${formattedDate}`);
+      } else {
+        showToast(`Roster loaded for ${formattedDate}!`);
+      }
+    }
+
+    function getFlaggedStudents() {
+      return studentData
+        .map(s => ({
+          name: s.name,
+          totalAbsences: (s.otherAbsences || 0) + (s.status === 'X' ? 1 : 0)
+        }))
+        .filter(s => s.totalAbsences >= 5)
+        .sort((a, b) => b.totalAbsences - a.totalAbsences);
+    }
+
+    function renderAttentionHTML(list) {
+      if (list.length === 0) {
+        return `<div style="color:#6c757d; font-style:italic; padding:6px 0;">No students with 5 or more absences this month.</div>`;
+      }
+      return list.map(st => `
+        <div class="scroll-item">
+          <span style="font-weight:600;">${st.name}</span>
+          <span class="pill-count" style="background:#dc3545;">${st.totalAbsences} abs</span>
+        </div>
+      `).join('');
+    }
+
+    function renderStudentTable() {
+      const container = document.getElementById('studentListRows');
+      container.innerHTML = studentData.map((s, idx) => {
+        const totalAbs = (s.otherAbsences || 0) + (s.status === 'X' ? 1 : 0);
+        const warnTag = totalAbs >= 5
+          ? `<span id="warn-${idx}" class="abs-tag">${totalAbs} abs</span>`
+          : `<span id="warn-${idx}" class="abs-tag hidden"></span>`;
+        const isAbsent = s.status === 'X';
+
+        return `
+          <div class="student-row">
+            <div class="row-num">${idx + 1}</div>
+            <div class="row-name">${s.name} ${warnTag}</div>
+            <div>
+              <button id="btn-${idx}" class="status-toggle ${isAbsent ? 'st-x' : 'st-p'}" onclick="toggleStatus(${idx})">
+                ${isAbsent ? 'Absent' : 'Present'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('totalStudents').innerText = studentData.length;
+    }
+
+    function toggleStatus(index) {
+      const newStatus = studentData[index].status === 'P' ? 'X' : 'P';
+      studentData[index].status = newStatus;
+
+      const btn = document.getElementById(`btn-${index}`);
+      btn.className = `status-toggle ${newStatus === 'X' ? 'st-x' : 'st-p'}`;
+      btn.innerText = newStatus === 'X' ? 'Absent' : 'Present';
+
+      const totalAbs = (studentData[index].otherAbsences || 0) + (newStatus === 'X' ? 1 : 0);
+      const warnBadge = document.getElementById(`warn-${index}`);
+      if (warnBadge) {
+        if (totalAbs >= 5) {
+          warnBadge.innerText = `${totalAbs} abs`;
+          warnBadge.classList.remove('hidden');
+        } else {
+          warnBadge.classList.add('hidden');
+        }
+      }
+
+      updateLiveCounters();
+    }
+
+    function updateLiveCounters() {
+      let p = 0, x = 0;
+      studentData.forEach(s => s.status === 'X' ? x++ : p++);
+      const flagged = getFlaggedStudents();
+
+      document.getElementById('liveP').innerText = p;
+      document.getElementById('liveX').innerText = x;
+      document.getElementById('liveAttention').innerText = flagged.length;
+    }
+
+    function openAbsentModal() {
+      const absentList = studentData
+        .map((s, idx) => ({ num: idx + 1, name: s.name, status: s.status }))
+        .filter(s => s.status === 'X');
+
+      document.getElementById('quickAbsentCount').innerText = absentList.length;
+      const container = document.getElementById('quickAbsentList');
+
+      if (absentList.length === 0) {
+        container.innerHTML = `<div style="color:#6c757d; font-style:italic; padding:6px 0;">No students marked absent for this date.</div>`;
+      } else {
+        container.innerHTML = absentList.map(st => `
+          <div class="scroll-item">
+            <span style="font-weight:600;">${st.num}. ${st.name}</span>
+            <span class="pill-count" style="background:#dc3545;">Absent</span>
+          </div>
+        `).join('');
+      }
+      openModal('absentQuickModal');
+    }
+
+    function openAttentionModal() {
+      const flagged = getFlaggedStudents();
+      document.getElementById('quickAttentionList').innerHTML = renderAttentionHTML(flagged);
+      openModal('attentionQuickModal');
+    }
+
+    function openSummaryModal() {
+      const dateVal = document.getElementById('datePicker').value;
+      const formattedDate = new Date(dateVal).toLocaleDateString('en-US', {
+        weekday: 'short', month: 'short', day: '2-digit', year: 'numeric'
+      });
+
+      let p = 0, x = 0;
+      studentData.forEach(s => s.status === 'X' ? x++ : p++);
+      const flagged = getFlaggedStudents();
+
+      document.getElementById('summaryDate').innerText = formattedDate;
+      document.getElementById('countP').innerText = p;
+      document.getElementById('countX').innerText = x;
+      document.getElementById('modalAttentionCount').innerText = flagged.length;
+      document.getElementById('modalAttentionList').innerHTML = renderAttentionHTML(flagged);
+
+      openModal('summaryModal');
+    }
+
+    async function confirmAndSave() {
+      const fileId = document.getElementById('sectionSelect').value;
+      const monthName = document.getElementById('monthSelect').value;
+      const dateStr = document.getElementById('datePicker').value;
+      const btn = document.getElementById('confirmSaveBtn');
+
+      btn.disabled = true;
+      btn.innerText = 'Saving...';
+
+      localStorage.setItem(`sf2_roster_${fileId}_${monthName}_${dateStr}`, JSON.stringify(studentData));
+
+      const payload = {
+        action: 'saveAttendance',
+        fileId: fileId,
+        monthName: monthName,
+        dateStr: dateStr,
+        records: studentData
+      };
+
+      if (navigator.onLine) {
+        try {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const json = await res.json();
+          if (!json.success) throw new Error(json.error);
+
+          btn.disabled = false;
+          btn.innerText = 'Final Save';
+          closeModal('summaryModal');
+
+          document.getElementById('successIcon').innerText = '✓';
+          document.getElementById('successTitle').innerText = 'Update Successful!';
+          document.getElementById('successMessageText').innerText = json.message;
+          openModal('successModal');
+          return;
+        } catch (err) {
+          if (err.message && err.message.includes('not marked as a class day')) {
+            btn.disabled = false;
+            btn.innerText = 'Final Save';
+            closeModal('summaryModal');
+            showError(err.message);
+            return;
+          }
+        }
+      }
+
+      queueOfflineUpdate(payload);
+      btn.disabled = false;
+      btn.innerText = 'Final Save';
+      closeModal('summaryModal');
+
+      document.getElementById('successIcon').innerText = '💾';
+      document.getElementById('successTitle').innerText = 'Saved Offline!';
+      document.getElementById('successMessageText').innerText = 'Attendance saved locally and will automatically sync to Google Sheets once online.';
+      openModal('successModal');
+    }
+
+    function queueOfflineUpdate(payload) {
+      const queue = JSON.parse(localStorage.getItem('sf2_offline_queue') || '[]');
+      const idx = queue.findIndex(q => q.fileId === payload.fileId && q.monthName === payload.monthName && q.dateStr === payload.dateStr);
+      if (idx !== -1) queue[idx] = payload;
+      else queue.push(payload);
+      localStorage.setItem('sf2_offline_queue', JSON.stringify(queue));
+      updateSyncBanner();
+    }
+
+    function updateSyncBanner() {
+      const queue = JSON.parse(localStorage.getItem('sf2_offline_queue') || '[]');
+      const banner = document.getElementById('syncBanner');
+      if (queue.length > 0) {
+        document.getElementById('pendingSyncCount').innerText = queue.length;
+        banner.classList.add('show');
+      } else {
+        banner.classList.remove('show');
+      }
+    }
+
+    async function syncOfflineQueue() {
+      if (!navigator.onLine) return;
+      const queue = JSON.parse(localStorage.getItem('sf2_offline_queue') || '[]');
+      if (queue.length === 0) return;
+
+      const remaining = [];
+      let synced = 0;
+
+      for (const item of queue) {
+        try {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(item)
+          });
+          const json = await res.json();
+          if (json.success) synced++;
+          else remaining.push(item);
+        } catch (err) {
+          remaining.push(item);
+        }
+      }
+
+      localStorage.setItem('sf2_offline_queue', JSON.stringify(remaining));
+      updateSyncBanner();
+
+      if (synced > 0) showToast(`Synced ${synced} offline attendance record(s) to Google Sheets!`);
+    }
+
+    function hideRoster() {
+      document.getElementById('frozenHeaderRow').classList.add('hidden');
+      document.getElementById('attendanceContainer').classList.add('hidden');
+      document.getElementById('topSubmitBtn').classList.add('hidden');
+    }
+
+    function showError(err) {
+      setLoading(false);
+      document.getElementById('errorMessageText').innerText = typeof err === 'string' ? err : (err.message || err.toString());
+      openModal('errorModal');
+    }
+  </script>
+</body>
+</html>
