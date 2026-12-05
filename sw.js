@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sf2-clean-v1';
+const CACHE_NAME = 'sf2-clean-v2';
 const APP_FILES = [
   '/',
   '/index.html',
