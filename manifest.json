@@ -1,5 +1,5 @@
 {
-  "id": "/?v=2",
+  "id": "/",
   "name": "SF2 Student Attendance Tool",
   "short_name": "SF2 Attendance",
   "start_url": "/",
@@ -10,13 +10,13 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/twitter/twemoji/master/assets/72x72/1f4cb.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://raw.githubusercontent.com/twitter/twemoji/master/assets/72x72/1f4cb.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
